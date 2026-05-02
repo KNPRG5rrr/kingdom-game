@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iron Throne: Хроники</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=MedievalSharp&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Cinzel',serif;background:url('https://www.transparenttextures.com/patterns/old-wall.png'), #1b1a17;color:#f5e6c8}
+#game{max-width:520px;margin:auto;padding:10px}
+.card{background:rgba(40,30,20,0.9);border:2px solid #8b6f47;border-radius:14px;padding:18px;margin-top:10px;box-shadow:0 0 20px rgba(0,0,0,0.8)}
+.stats{display:flex;justify-content:space-between}
+button{width:100%;padding:14px;margin-top:10px;border:none;border-radius:10px;font-family:'MedievalSharp';font-size:15px;cursor:pointer}
+.good{background:#3b6b3b}
+.bad{background:#7a2f2f}
+.neutral{background:#6b5a3b}
+#result{margin-top:10px;min-height:60px}
+#title{text-align:center;font-family:'MedievalSharp';font-size:22px}
+</style>
+</head>
+<body>
+<div id="game"><div class="card" id="title">👑 Iron Throne: Хроники</div><div class="card stats">
+<div>💰 <span id="gold"></span></div>
+<div>🙂 <span id="people"></span></div>
+<div>⚔️ <span id="army"></span></div>
+</div><div class="card">
+<div id="character"></div>
+<div id="story"></div>
+<div id="result"></div>
+</div><div id="choices"></div><div class="card">
+<button onclick="saveGame()">💾 Сохранить</button>
+<button onclick="loadGame()">📂 Загрузить</button>
+<button onclick="nextEvent()">➡️ Далее</button>
+</div></div><script>
+let state={gold:100,people:50,army:30};
+
+// ПЕРСОНАЖИ С ПАМЯТЬЮ
+let characters={
+ general:{name:"⚔️ Генерал Дрок",loyalty:50,anger:0},
+ advisor:{name:"🧠 Советник Лир",loyalty:50,anger:0},
+ servant:{name:"🕵️ Слуга Миро",loyalty:50,anger:0}
+};
+
+let memory=[];
+
+function remember(action){
+ memory.push(action);
+ if(memory.length>10) memory.shift();
+}
+
+function saveGame(){
+ localStorage.setItem('save',JSON.stringify({state,characters,memory}));
+ alert('Сохранено');
+}
+
+function loadGame(){
+ let s=localStorage.getItem('save');
+ if(!s)return alert('Нет сохранения');
+ let d=JSON.parse(s);
+ state=d.state;characters=d.characters;memory=d.memory;
+ updateUI();
+}
+
+// СОБЫТИЯ С ПЕРСОНАЖАМИ
+function eventWithCharacter(){
+ let keys=Object.keys(characters);
+ let key=keys[Math.floor(Math.random()*keys.length)];
+ let c=characters[key];
+
+ let text="";
+ if(key==='general') text="Армия требует больше ресурсов";
+ if(key==='advisor') text="Советник предлагает рискованный план";
+ if(key==='servant') text="Слуга принёс секретную информацию";
+
+ return {
+  char:c,
+  text,
+  choices:[
+   {text:"Поддержать",effect:()=>{
+     c.loyalty+=10;
+     remember('support_'+key);
+     return `${c.name} стал более предан`;
+   }},
+   {text:"Отказать",effect:()=>{
+     c.anger+=10;
+     remember('deny_'+key);
+     return `${c.name} затаил злобу`;
+   }},
+   {text:"Игнор",effect:()=>{
+     c.loyalty-=5;
+     c.anger+=5;
+     remember('ignore_'+key);
+     return `${c.name} чувствует себя ненужным`;
+   }}
+  ]
+ };
+}
+
+// ПОСЛЕДСТВИЯ ОТ ПАМЯТИ
+function characterConsequences(){
+ for(let key in characters){
+  let c=characters[key];
+
+  if(c.anger>30){
+   c.anger=0;
+   return {
+    char:c,
+    text:`${c.name} больше не терпит`,
+    choices:[
+     {text:"Разобраться",effect:()=>{c.loyalty-=10;return "Вы подавили конфликт"}},
+     {text:"Игнор",effect:()=>gameOver(`${c.name} вас предал`)}
+    ]
+   };
+  }
+
+  if(c.loyalty>80){
+   c.loyalty=50;
+   return {
+    char:c,
+    text:`${c.name} хочет помочь вам`,
+    choices:[
+     {text:"Принять",effect:()=>{state.gold+=20;return "Вы получили поддержку"}},
+     {text:"Отказать",effect:()=>{c.loyalty-=10;return "Он разочарован"}}
+    ]
+   };
+  }
+ }
+ return null;
+}
+
+function updateUI(){
+ gold.innerText=state.gold;
+ people.innerText=state.people;
+ army.innerText=state.army;
+}
+
+function nextEvent(){
+ let e=characterConsequences()||eventWithCharacter();
+
+ character.innerText=e.char.name;
+ story.innerText=e.text;
+ result.innerText="";
+ choices.innerHTML="";
+
+ e.choices.forEach(c=>{
+  let b=document.createElement('button');
+  b.innerText=c.text;
+  b.className=['good','bad','neutral'][Math.floor(Math.random()*3)];
+  b.onclick=()=>{
+   result.innerText="Последствия: "+c.effect();
+   updateUI();
+   check();
+  };
+  choices.appendChild(b);
+ });
+}
+
+function check(){
+ if(state.people<=0) gameOver("Народ исчез");
+ if(state.gold<=0) gameOver("Вы разорены");
+ if(state.army<=0) gameOver("Армии нет");
+}
+
+function gameOver(t){alert(t);location.reload();}
+
+updateUI();
+nextEvent();
+</script></body>
+</html>

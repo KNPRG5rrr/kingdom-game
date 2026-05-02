@@ -1,0 +1,27 @@
+body{
+  margin:0;
+  background:#111;
+  color:#f5e6c8;
+  font-family:serif;
+}
+
+#game{
+  max-width:520px;
+  margin:auto;
+  padding:10px;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+  border:none;
+  border-radius:6px;
+  background:#6b5a3b;
+  color:white;
+}
+
+#result{
+  margin-top:10px;
+  min-height:50px;
+}
